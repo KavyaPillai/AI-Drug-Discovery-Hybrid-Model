@@ -1,0 +1,15 @@
+flask
+flask-cors
+torch
+torchvision
+torchaudio
+torch-geometric
+rdkit
+numpy<2.0.0
+pandas
+matplotlib
+seaborn
+pillow
+tqdm
+requests
+scikit-learn

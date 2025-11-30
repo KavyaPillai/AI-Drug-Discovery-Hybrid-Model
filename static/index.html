@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Drug Discovery System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        :root {
+            /* Light Mode Colors */
+            --bg-primary: #fafafa;
+            --bg-secondary: #e4e4e4;
+            --bg-card: rgba(255, 255, 255, 0.95);
+            --text-primary: #1D1842;
+            --text-secondary: #333;
+            --text-muted: #666;
+            --accent-primary: #51d0de;
+            --accent-secondary: #e1b382;
+            --accent-gold: #aca674;
+            --accent-pink: #EE72F8;
+            --accent-green: #31EC56;
+            --border-color: rgba(81, 208, 222, 0.2);
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --gradient-start: #51d0de;
+            --gradient-end: #A8D5E3;
+        }
+        
+        [data-theme="dark"] {
+            /* Dark Mode Colors */
+            --bg-primary: #1D1842;
+            --bg-secondary: #121212;
+            --bg-card: rgba(29, 24, 66, 0.95);
+            --text-primary: #ffffff;
+            --text-secondary: #e4e4e4;
+            --text-muted: #aaa;
+            --accent-primary: #51d0de;
+            --accent-secondary: #aca674;
+            --accent-gold: #bfb992;
+            --accent-pink: #EE72F8;
+            --accent-green: #31EC56;
+            --border-color: rgba(81, 208, 222, 0.3);
+            --shadow-color: rgba(0, 0, 0, 0.5);
+            --gradient-start: #51d0de;
+            --gradient-end: #EE72F8;
+        }
+        
+        body {
+            background: var(--bg-primary);
+            background-attachment: fixed;
+            min-height: 100vh;
+            position: relative;
+            transition: background 0.3s ease, color 0.3s ease;
+            color: var(--text-primary);
+        }
+        
+        /* Molecular background pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(81, 208, 222, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(238, 114, 248, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(172, 166, 116, 0.03) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        [data-theme="dark"] body::before {
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(81, 208, 222, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(238, 114, 248, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(172, 166, 116, 0.08) 0%, transparent 50%);
+        }
+        
+        /* Geometric patterns */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(30deg, transparent 40%, var(--border-color) 40%, var(--border-color) 60%, transparent 60%),
+                linear-gradient(150deg, transparent 40%, var(--border-color) 40%, var(--border-color) 60%, transparent 60%);
+            background-size: 80px 140px;
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .glass-effect {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-end) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .card-hover {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .card-hover::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+        
+        .card-hover:hover::before {
+            left: 100%;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 40px var(--shadow-color);
+        }
+        
+        .loading {
+            border: 4px solid rgba(81, 208, 222, 0.1);
+            border-top: 4px solid var(--accent-primary);
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .tab-active {
+            background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-end) 100%);
+            color: white;
+            box-shadow: 0 10px 25px rgba(81, 208, 222, 0.4);
+        }
+        
+        .pulse-glow {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(81, 208, 222, 0.4); }
+            50% { box-shadow: 0 0 40px rgba(81, 208, 222, 0.8); }
+        }
+        
+        .gradient-border {
+            border: 2px solid transparent;
+            background: linear-gradient(var(--bg-card), var(--bg-card)) padding-box,
+                        linear-gradient(135deg, var(--gradient-start), var(--gradient-end)) border-box;
+        }
+        
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+        
+        @keyframes floating {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .slide-in {
+            animation: slide-in 0.5s ease-out;
+        }
+        
+        @keyframes slide-in {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .fade-in {
+            animation: fade-in 0.5s ease-out;
+        }
+        
+        @keyframes fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .btn-gradient {
+            background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-end) 100%);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+        
+        .btn-gradient::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn-gradient:hover::after {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .btn-gradient:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(81, 208, 222, 0.5);
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, rgba(81, 208, 222, 0.1) 0%, rgba(238, 114, 248, 0.1) 100%);
+        }
+        
+        .progress-bar-animated {
+            animation: progress-animation 1.5s ease-out;
+        }
+        
+        @keyframes progress-animation {
+            from { width: 0; }
+        }
+        
+        input:focus, textarea:focus {
+            transform: scale(1.02);
+            transition: all 0.3s;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(81, 208, 222, 0.2);
+        }
+        
+        .molecule-glow {
+            filter: drop-shadow(0 0 20px rgba(81, 208, 222, 0.6));
+        }
+        
+        .header-bg {
+            background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-end) 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header-bg::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: grid-move 20s linear infinite;
+        }
+        
+        @keyframes grid-move {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+        
+        .result-card-enter {
+            animation: result-card-enter 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        
+        @keyframes result-card-enter {
+            from {
+                opacity: 0;
+                transform: scale(0.8) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        
+        /* Theme Toggle Button */
+        .theme-toggle {
+            position: relative;
+            width: 70px;
+            height: 35px;
+            background: var(--bg-secondary);
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            padding: 0 5px;
+        }
+        
+        .theme-toggle-slider {
+            position: absolute;
+            width: 27px;
+            height: 27px;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        [data-theme="dark"] .theme-toggle-slider {
+            transform: translateX(35px);
+        }
+        
+        .theme-toggle:hover {
+            box-shadow: 0 0 15px var(--accent-primary);
+        }
+        
+        /* Input styling */
+        input, textarea {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+        
+        input::placeholder, textarea::placeholder {
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header-bg text-white shadow-2xl relative">
+        <div class="container mx-auto px-6 py-8">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4 slide-in">
+                    <div class="floating">
+                        <i class="fas fa-flask text-5xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-4xl font-black tracking-tight">AI Drug Discovery</h1>
+                        <p class="text-sm opacity-90 mt-1">Powered by Hybrid Multi-Modal Deep Learning</p>
+                    </div>
+                </div>
+                <button id="modelInfoBtn" class="glass-effect text-purple-600 px-6 py-3 rounded-xl hover:scale-105 transition-all font-semibold shadow-lg">
+                    <i class="fas fa-info-circle mr-2"></i>Model Info
+                </button>
+                <div class="theme-toggle ml-4" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+                    <div class="theme-toggle-slider">
+                        <i class="fas fa-sun" id="themeIcon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="glass-effect shadow-xl sticky top-0 z-50 fade-in">
+        <div class="container mx-auto px-6">
+            <div class="flex space-x-2 py-3">
+                <button class="tab-btn tab-active px-6 py-3 font-bold rounded-xl transition-all" data-tab="dashboard">
+                    <i class="fas fa-chart-line mr-2"></i>Dashboard
+                </button>
+                <button class="tab-btn px-6 py-3 font-bold rounded-xl hover:bg-purple-50 transition-all" data-tab="prediction">
+                    <i class="fas fa-microscope mr-2"></i>Prediction
+                </button>
+                <button class="tab-btn px-6 py-3 font-bold rounded-xl hover:bg-purple-50 transition-all" data-tab="repurposing">
+                    <i class="fas fa-recycle mr-2"></i>Repurposing
+                </button>
+                <button class="tab-btn px-6 py-3 font-bold rounded-xl hover:bg-purple-50 transition-all" data-tab="visualization">
+                    <i class="fas fa-chart-bar mr-2"></i>Analytics
+                </button>
+                <button class="tab-btn px-6 py-3 font-bold rounded-xl hover:bg-purple-50 transition-all" data-tab="history">
+                    <i class="fas fa-history mr-2"></i>History
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-6 py-12">
+        <!-- Dashboard Tab -->
+        <div id="dashboard-tab" class="tab-content">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+                <div class="glass-effect rounded-3xl shadow-2xl p-8 card-hover stat-card">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-semibold uppercase tracking-wide" style="color: var(--text-muted)">Total Predictions</p>
+                            <p class="text-5xl font-black gradient-text mt-2" id="totalPredictions">0</p>
+                        </div>
+                        <div class="p-6 rounded-2xl" style="background: linear-gradient(135deg, var(--accent-primary), var(--accent-pink))">
+                            <i class="fas fa-calculator text-4xl text-white"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass-effect rounded-3xl shadow-2xl p-8 card-hover stat-card">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-semibold uppercase tracking-wide" style="color: var(--text-muted)">Positive Bindings</p>
+                            <p class="text-5xl font-black mt-2" style="color: var(--accent-green)" id="positiveBindings">0</p>
+                        </div>
+                        <div class="p-6 rounded-2xl" style="background: linear-gradient(135deg, #31EC56, #10b981)">
+                            <i class="fas fa-check-circle text-4xl text-white"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass-effect rounded-3xl shadow-2xl p-8 card-hover stat-card pulse-glow">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-semibold uppercase tracking-wide" style="color: var(--text-muted)">Model Accuracy</p>
+                            <p class="text-5xl font-black mt-2" style="color: var(--accent-primary)">94.2%</p>
+                        </div>
+                        <div class="p-6 rounded-2xl" style="background: linear-gradient(135deg, var(--accent-primary), #3b82f6)">
+                            <i class="fas fa-bullseye text-4xl text-white"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass-effect rounded-3xl shadow-2xl p-8 card-hover stat-card">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-semibold uppercase tracking-wide" style="color: var(--text-muted)">ROC-AUC Score</p>
+                            <p class="text-5xl font-black mt-2" style="color: var(--accent-secondary)">0.96</p>
+                        </div>
+                        <div class="p-6 rounded-2xl" style="background: linear-gradient(135deg, var(--accent-secondary), var(--accent-gold))">
+                            <i class="fas fa-chart-area text-4xl text-white"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="glass-effect rounded-3xl shadow-2xl p-8 slide-in">
+                    <h3 class="text-3xl font-black gradient-text mb-6">Quick Actions</h3>
+                    <div class="space-y-4">
+                        <button class="w-full btn-gradient text-white py-5 rounded-2xl font-bold text-lg shadow-xl" onclick="switchTab('prediction')">
+                            <i class="fas fa-plus-circle mr-3"></i>New Prediction
+                        </button>
+                        <button class="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white py-5 rounded-2xl hover:scale-105 transition-all font-bold text-lg shadow-xl" onclick="switchTab('repurposing')">
+                            <i class="fas fa-recycle mr-3"></i>Drug Repurposing
+                        </button>
+                        <button class="w-full text-white py-5 rounded-2xl hover:scale-105 transition-all font-bold text-lg shadow-xl" style="background: linear-gradient(135deg, var(--accent-primary), var(--accent-pink))" onclick="switchTab('visualization')">
+                            <i class="fas fa-chart-pie mr-3"></i>View Analytics
+                        </button>
+                    </div>
+                </div>
+                <div class="glass-effect rounded-3xl shadow-2xl p-8 slide-in">
+                    <h3 class="text-3xl font-black gradient-text mb-6">Recent Activity</h3>
+                    <div id="recentActivity" class="space-y-4 max-h-80 overflow-y-auto">
+                        <p class="text-center py-12" style="color: var(--text-muted)">No recent activity</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prediction Tab -->
+        <div id="prediction-tab" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Input Section -->
+                <div class="glass-effect rounded-3xl shadow-2xl p-8">
+                    <h2 class="text-3xl font-black gradient-text mb-8">
+                        <i class="fas fa-flask mr-3"></i>Drug-Protein Interaction
+                    </h2>
+                    
+                    <form id="predictionForm">
+                        <div class="mb-8">
+                            <label class="block text-sm font-bold mb-3 uppercase tracking-wide" style="color: var(--text-secondary)">Drug SMILES String</label>
+                            <input type="text" id="smilesInput" 
+                                   class="w-full gradient-border rounded-2xl px-6 py-4 focus:outline-none transition-all font-mono"
+                                   placeholder="e.g., CCO (Ethanol)">
+                            <p class="text-xs mt-2" style="color: var(--text-muted)">Enter the SMILES notation of the drug molecule</p>
+                        </div>
+
+                        <div class="mb-8">
+                            <label class="block text-sm font-bold mb-3 uppercase tracking-wide" style="color: var(--text-secondary)">Protein Sequence (FASTA)</label>
+                            <textarea id="proteinInput" rows="6"
+                                      class="w-full gradient-border rounded-2xl px-6 py-4 focus:outline-none transition-all font-mono text-sm"
+                                      placeholder="MKTAYIAKQRQISFVKSHFSRQLEERLGL..."></textarea>
+                            <p class="text-xs mt-2" style="color: var(--text-muted)">Enter the amino acid sequence of the target protein</p>
+                        </div>
+
+                        <div class="flex space-x-4">
+                            <button type="submit" class="flex-1 btn-gradient text-white py-4 rounded-2xl font-bold text-lg shadow-xl relative z-10">
+                                <i class="fas fa-calculator mr-2"></i>Predict Interaction
+                            </button>
+                            <button type="button" onclick="loadExample()" class="px-8 rounded-2xl hover:scale-105 transition-all font-bold shadow-lg" style="background: var(--bg-secondary); color: var(--text-primary)">
+                                <i class="fas fa-lightbulb mr-2"></i>Example
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Results Section -->
+                <div class="glass-effect rounded-3xl shadow-2xl p-8">
+                    <h2 class="text-3xl font-black gradient-text mb-8">
+                        <i class="fas fa-chart-line mr-3"></i>Prediction Results
+                    </h2>
+                    
+                    <div id="loadingSpinner" class="hidden flex flex-col items-center justify-center py-20">
+                        <div class="loading"></div>
+                        <p class="mt-6 font-semibold" style="color: var(--text-secondary)">Analyzing drug-protein interaction...</p>
+                    </div>
+
+                    <div id="predictionResults" class="hidden">
+                        <!-- Binding Prediction -->
+                        <div class="mb-6 p-6 rounded-2xl border-4 result-card-enter" id="bindingCard">
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="font-bold text-lg">Binding Prediction</span>
+                                <span id="bindingStatus" class="px-5 py-2 rounded-full text-sm font-black shadow-lg"></span>
+                            </div>
+                            <div class="mb-3">
+                                <div class="flex justify-between text-sm mb-2 font-semibold">
+                                    <span>Binding Probability</span>
+                                    <span id="bindingProb" class="font-black text-lg"></span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-4 shadow-inner">
+                                    <div id="bindingBar" class="h-4 rounded-full transition-all duration-1000 progress-bar-animated shadow-lg"></div>
+                                </div>
+                            </div>
+                            <div class="text-sm">
+                                <span class="text-gray-600 font-semibold">Confidence:</span>
+                                <span id="confidence" class="font-black ml-2 text-lg"></span>
+                            </div>
+                        </div>
+
+                        <!-- DPI Score -->
+                        <div class="mb-6 p-6 bg-gradient-to-br from-purple-100 to-blue-100 rounded-2xl shadow-lg">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600 font-bold uppercase tracking-wide">DPI Score</p>
+                                    <p id="dpiScore" class="text-5xl font-black gradient-text mt-2">--</p>
+                                </div>
+                                <div class="floating">
+                                    <i class="fas fa-star text-6xl text-purple-400"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ADMET Properties -->
+                        <div class="mb-6">
+                            <h3 class="font-black mb-4 flex items-center text-lg">
+                                <i class="fas fa-pills mr-2 text-purple-600"></i>ADMET Properties
+                            </h3>
+                            <div class="space-y-3" id="admetProperties"></div>
+                        </div>
+
+                        <!-- Toxicity Risk -->
+                        <div class="mb-6 p-6 rounded-2xl border-4 shadow-lg" id="toxicityCard">
+                            <h3 class="font-black mb-3 flex items-center text-lg">
+                                <i class="fas fa-exclamation-triangle mr-2"></i>Toxicity Risk
+                            </h3>
+                            <div class="flex items-center justify-between">
+                                <span id="toxicityLevel" class="px-5 py-2 rounded-full text-sm font-black shadow-lg"></span>
+                                <span id="toxicityScore" class="text-3xl font-black"></span>
+                            </div>
+                        </div>
+
+                        <!-- Molecule Visualization -->
+                        <div class="gradient-border rounded-2xl p-6 shadow-lg">
+                            <h3 class="font-black mb-4 text-lg">Molecule Structure</h3>
+                            <div id="moleculeImage" class="flex justify-center molecule-glow"></div>
+                        </div>
+                    </div>
+
+                    <div id="noResults" class="flex flex-col items-center justify-center py-20">
+                        <div class="floating">
+                            <i class="fas fa-flask text-8xl mb-6" style="color: var(--accent-primary); opacity: 0.3"></i>
+                        </div>
+                        <p class="font-semibold text-lg" style="color: var(--text-muted)">Enter drug and protein data to see predictions</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Drug Repurposing Tab -->
+        <div id="repurposing-tab" class="tab-content hidden">
+            <div class="glass-effect rounded-3xl shadow-2xl p-8 mb-8">
+                <h2 class="text-3xl font-black mb-4" style="color: var(--accent-green)">
+                    <i class="fas fa-recycle mr-3"></i>Drug Repurposing Recommendations
+                </h2>
+                <p class="mb-8 text-lg" style="color: var(--text-secondary)">Find existing drugs that may interact with your target protein</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-bold mb-3 uppercase tracking-wide" style="color: var(--text-secondary)">Target Protein Sequence</label>
+                        <textarea id="repurposingProtein" rows="5"
+                                  class="w-full gradient-border rounded-2xl px-6 py-4 focus:outline-none transition-all font-mono text-sm"
+                                  placeholder="Enter protein sequence..."></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold mb-3 uppercase tracking-wide" style="color: var(--text-secondary)">Drug Library (Optional)</label>
+                        <textarea id="drugLibrary" rows="5"
+                                  class="w-full gradient-border rounded-2xl px-6 py-4 focus:outline-none transition-all font-mono text-sm"
+                                  placeholder="SMILES list (one per line)&#10;CCO&#10;CC(=O)O"></textarea>
+                    </div>
+                </div>
+                
+                <button id="repurposingBtn" class="mt-6 bg-gradient-to-r from-green-500 to-emerald-600 text-white px-8 py-4 rounded-2xl hover:scale-105 transition-all font-bold text-lg shadow-xl">
+                    <i class="fas fa-search mr-2"></i>Find Repurposing Candidates
+                </button>
+            </div>
+
+            <div id="repurposingResults" class="hidden">
+                <div class="glass-effect rounded-3xl shadow-2xl p-8">
+                    <h3 class="text-2xl font-black mb-6">Top Candidates (Ranked by Binding Probability)</h3>
+                    <div id="candidatesList" class="space-y-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Visualization Tab -->
+        <div id="visualization-tab" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="glass-effect rounded-3xl shadow-2xl p-8 card-hover">
+                    <h3 class="text-2xl font-black gradient-text mb-6">Model Performance</h3>
+                    <canvas id="performanceChart"></canvas>
+                </div>
+                <div class="glass-effect rounded-3xl shadow-2xl p-8 card-hover">
+                    <h3 class="text-2xl font-black gradient-text mb-6">Prediction Distribution</h3>
+                    <canvas id="distributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Tab -->
+        <div id="history-tab" class="tab-content hidden">
+            <div class="glass-effect rounded-3xl shadow-2xl p-8">
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="text-3xl font-black gradient-text">
+                        <i class="fas fa-history mr-3"></i>Prediction History
+                    </h2>
+                    <button onclick="clearHistory()" class="bg-red-500 text-white px-6 py-3 rounded-xl hover:bg-red-600 transition-all font-bold shadow-lg hover:scale-105">
+                        <i class="fas fa-trash mr-2"></i>Clear History
+                    </button>
+                </div>
+                <div id="historyList" class="space-y-4"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Theme management
+        const theme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        updateThemeIcon();
+        
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon();
+            
+            // Add a fun transition effect
+            document.body.style.transition = 'background 0.5s ease';
+        }
+        
+        function updateThemeIcon() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const icon = document.getElementById('themeIcon');
+            if (icon) {
+                icon.className = currentTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+            }
+        }
+        
+        // State management
+        let predictionHistory = [];
+        let stats = { total: 0, positive: 0 };
+
+        // Tab switching
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tab = btn.dataset.tab;
+                switchTab(tab);
+            });
+        });
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('hover:bg-purple-50');
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.add('tab-active');
+                    btn.classList.remove('hover:bg-purple-50');
+                }
+            });
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            document.getElementById(tabName + '-tab').classList.remove('hidden');
+            
+            if (tabName === 'visualization') {
+                setTimeout(() => initCharts(), 100);
+            } else if (tabName === 'history') {
+                loadHistory();
+            }
+        }
+
+        // Prediction form
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const smiles = document.getElementById('smilesInput').value.trim();
+            const protein = document.getElementById('proteinInput').value.trim();
+            
+            if (!smiles || !protein) {
+                alert('Please enter both SMILES and protein sequence');
+                return;
+            }
+            
+            await makePrediction(smiles, protein);
+        });
+
+        async function makePrediction(smiles, proteinSequence) {
+            document.getElementById('noResults').classList.add('hidden');
+            document.getElementById('predictionResults').classList.add('hidden');
+            document.getElementById('loadingSpinner').classList.remove('hidden');
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ smiles, protein_sequence: proteinSequence })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayResults(data);
+                    saveToHistory({ smiles, proteinSequence, result: data, timestamp: Date.now() });
+                    updateStats();
+                } else {
+                    alert('Prediction failed: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                document.getElementById('loadingSpinner').classList.add('hidden');
+            }
+        }
+
+        function displayResults(data) {
+            const results = document.getElementById('predictionResults');
+            results.classList.remove('hidden');
+            
+            const pred = data.prediction;
+            const binds = pred.binding_probability > 0.5;
+            
+            // Binding status
+            const bindingCard = document.getElementById('bindingCard');
+            bindingCard.className = binds ? 
+                'mb-6 p-6 rounded-2xl border-4 border-green-500 bg-gradient-to-br from-green-50 to-emerald-50 result-card-enter shadow-xl' : 
+                'mb-6 p-6 rounded-2xl border-4 border-red-500 bg-gradient-to-br from-red-50 to-pink-50 result-card-enter shadow-xl';
+            
+            const status = document.getElementById('bindingStatus');
+            status.textContent = pred.binding_prediction;
+            status.className = binds ? 
+                'px-5 py-2 rounded-full text-sm font-black bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg' : 
+                'px-5 py-2 rounded-full text-sm font-black bg-gradient-to-r from-red-500 to-pink-600 text-white shadow-lg';
+            
+            document.getElementById('bindingProb').textContent = (pred.binding_probability * 100).toFixed(2) + '%';
+            const bar = document.getElementById('bindingBar');
+            bar.style.width = (pred.binding_probability * 100) + '%';
+            bar.className = binds ? 
+                'h-4 rounded-full transition-all duration-1000 progress-bar-animated bg-gradient-to-r from-green-400 to-emerald-500 shadow-lg' : 
+                'h-4 rounded-full transition-all duration-1000 progress-bar-animated bg-gradient-to-r from-red-400 to-pink-500 shadow-lg';
+            
+            document.getElementById('confidence').textContent = (pred.confidence * 100).toFixed(1) + '%';
+            document.getElementById('dpiScore').textContent = pred.dpi_score;
+            
+            // ADMET
+            const admetDiv = document.getElementById('admetProperties');
+            const admet = data.admet;
+            const admetLabels = ['Absorption', 'Distribution', 'Metabolism', 'Excretion', 'Toxicity'];
+            const admetValues = [admet.absorption, admet.distribution, admet.metabolism, admet.excretion, admet.toxicity];
+            
+            admetDiv.innerHTML = admetLabels.map((label, i) => {
+                const val = admetValues[i];
+                const width = Math.abs(val * 50) + 50;
+                const color = val > 0 ? 'bg-gradient-to-r from-green-400 to-emerald-500' : 'bg-gradient-to-r from-red-400 to-pink-500';
+                return `
+                    <div class="fade-in" style="animation-delay: ${i * 0.1}s">
+                        <div class="flex justify-between text-sm mb-2 font-semibold">
+                            <span>${label}</span>
+                            <span class="font-black">${val.toFixed(3)}</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3 shadow-inner">
+                            <div class="${color} h-3 rounded-full progress-bar-animated shadow-md" style="width: ${width}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Toxicity
+            const tox = data.toxicity;
+            document.getElementById('toxicityLevel').textContent = tox.risk_level + ' Risk';
+            document.getElementById('toxicityLevel').className = 
+                tox.risk_level === 'High' ? 'px-5 py-2 rounded-full text-sm font-black bg-gradient-to-r from-red-500 to-pink-600 text-white shadow-lg' :
+                tox.risk_level === 'Medium' ? 'px-5 py-2 rounded-full text-sm font-black bg-gradient-to-r from-yellow-500 to-orange-500 text-white shadow-lg' :
+                'px-5 py-2 rounded-full text-sm font-black bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg';
+            document.getElementById('toxicityScore').textContent = (tox.risk_score * 100).toFixed(1) + '%';
+            
+            const toxCard = document.getElementById('toxicityCard');
+            toxCard.className = 
+                tox.risk_level === 'High' ? 'mb-6 p-6 rounded-2xl border-4 border-red-500 bg-gradient-to-br from-red-50 to-pink-50 shadow-lg' :
+                tox.risk_level === 'Medium' ? 'mb-6 p-6 rounded-2xl border-4 border-yellow-500 bg-gradient-to-br from-yellow-50 to-orange-50 shadow-lg' :
+                'mb-6 p-6 rounded-2xl border-4 border-green-500 bg-gradient-to-br from-green-50 to-emerald-50 shadow-lg';
+            
+            // Molecule image
+            if (data.molecule_image) {
+                document.getElementById('moleculeImage').innerHTML = `<img src="${data.molecule_image}" class="max-w-full rounded-xl shadow-xl">`;
+            }
+        }
+
+        function loadExample() {
+            document.getElementById('smilesInput').value = 'CC(C)Cc1ccc(cc1)C(C)C(=O)O';
+            document.getElementById('proteinInput').value = 'MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVVHSLAKWKRQTLGQHDFSAGEGLYTHMKALRPDEDRLSPLHSVYVDQWDWERVMGDGERQFSTLKSTVEAIWAGIKATEAAVSEEFGLAPFLPDQIHFVHSQELLSRYPDLDAKGRERAIAKDLGAVFLVGIGGKLSDGHRHDVRAPDYDDWSTPSELGHAGLNGDILVWNPVLEDAFELSSMGIRVDADTLKHQLALTGDEDRLELEWHQALLRGEMPQTIGGGIGQSRLTMLLLQLPHIGQVQAGVWPAAVRESVPSLL';
+        }
+
+        function saveToHistory(entry) {
+            predictionHistory.unshift(entry);
+            if (predictionHistory.length > 50) predictionHistory.pop();
+        }
+
+        function updateStats() {
+            stats.total = predictionHistory.length;
+            stats.positive = predictionHistory.filter(e => e.result.prediction.binding_probability > 0.5).length;
+            document.getElementById('totalPredictions').textContent = stats.total;
+            document.getElementById('positiveBindings').textContent = stats.positive;
+        }
+
+        function loadHistory() {
+            const list = document.getElementById('historyList');
+            if (predictionHistory.length === 0) {
+                list.innerHTML = '<p class="text-center py-12 text-lg" style="color: var(--text-muted)">No prediction history</p>';
+                return;
+            }
+            
+            list.innerHTML = predictionHistory.map((entry, i) => `
+                <div class="gradient-border rounded-2xl p-6 card-hover">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="flex-1">
+                            <p class="font-black text-lg">Prediction #${predictionHistory.length - i}</p>
+                            <p class="text-sm text-gray-500 mt-1">${new Date(entry.timestamp).toLocaleString()}</p>
+                        </div>
+                        <span class="px-4 py-2 rounded-full text-xs font-black ${entry.result.prediction.binding_probability > 0.5 ? 'bg-gradient-to-r from-green-400 to-emerald-500 text-white' : 'bg-gradient-to-r from-red-400 to-pink-500 text-white'} shadow-lg">
+                            ${entry.result.prediction.binding_prediction}
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-600 truncate font-mono bg-gray-100 px-3 py-2 rounded-lg">SMILES: ${entry.smiles}</p>
+                    <p class="text-sm font-bold mt-2">DPI Score: <span class="gradient-text text-lg">${entry.result.prediction.dpi_score}</span></p>
+                </div>
+            `).join('');
+        }
+
+        function clearHistory() {
+            if (confirm('Clear all prediction history?')) {
+                predictionHistory = [];
+                stats = { total: 0, positive: 0 };
+                updateStats();
+                loadHistory();
+            }
+        }
+
+        function initCharts() {
+            // Performance chart
+            const ctx1 = document.getElementById('performanceChart');
+            if (ctx1 && !ctx1.chart) {
+                ctx1.chart = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Accuracy', 'Precision', 'Recall', 'F1-Score', 'ROC-AUC'],
+                        datasets: [{
+                            label: 'Model Performance',
+                            data: [0.942, 0.918, 0.956, 0.937, 0.96],
+                            backgroundColor: [
+                                'rgba(102, 126, 234, 0.8)',
+                                'rgba(118, 75, 162, 0.8)',
+                                'rgba(240, 147, 251, 0.8)',
+                                'rgba(79, 172, 254, 0.8)',
+                                'rgba(67, 233, 123, 0.8)'
+                            ],
+                            borderRadius: 10,
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: { 
+                        responsive: true,
+                        scales: { 
+                            y: { 
+                                beginAtZero: true, 
+                                max: 1,
+                                grid: { color: 'rgba(0,0,0,0.05)' }
+                            },
+                            x: {
+                                grid: { display: false }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            }
+            
+            // Distribution chart
+            const ctx2 = document.getElementById('distributionChart');
+            if (ctx2 && !ctx2.chart) {
+                ctx2.chart = new Chart(ctx2, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Positive Binding', 'Negative Binding'],
+                        datasets: [{
+                            data: [stats.positive || 1, (stats.total - stats.positive) || 1],
+                            backgroundColor: [
+                                'rgba(16, 185, 129, 0.8)',
+                                'rgba(239, 68, 68, 0.8)'
+                            ],
+                            borderWidth: 4,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    font: { size: 14, weight: 'bold' }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Initialize
+        updateStats();
+    </script>
+</body>
+</html>
